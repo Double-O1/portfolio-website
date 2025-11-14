@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LuxStay — Hotel Booking & Profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <script src="https://js.stripe.com/v3/"></script>
+  <style>
+    :root{
+      --primary:#1E40AF;--accent:#7C3AED;--bg:#F8FAFC;--card:#fff;--muted:#64748B;
+      --radius:12px;--shadow:0 8px 24px rgba(15,23,42,.06)
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0}
+    body{background:var(--bg);color:#0F172A;line-height:1.5;-webkit-font-smoothing:antialiased}
+    .container{max-width:1100px;margin:0 auto;padding:20px}
+    .navbar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:rgba(255,255,255,.9);backdrop-filter:blur(6px);position:sticky;top:0;z-index:20;border-bottom:1px solid #eef2ff}
+    .logo{font-family:'Playfair Display',serif;color:var(--primary);font-size:20px}
+    .nav-actions{display:flex;gap:10px;align-items:center}
+    .btn{padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+    .btn-primary{background:var(--primary);color:#fff}
+    .btn-ghost{background:transparent;border:1px solid #e6eefc;color:var(--primary)}
+    .hero{min-height:60vh;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.35)),url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=60') center/cover;padding:60px 20px;color:#fff;display:flex;align-items:center}
+    .hero-inner{max-width:900px;margin:0 auto;text-align:center}
+    h1{font-family:'Playfair Display';font-size:36px;margin-bottom:8px}
+    .search-card{background:var(--card);padding:18px;border-radius:12px;box-shadow:var(--shadow);margin-top:18px}
+    .search-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+    input,select{padding:10px;border-radius:8px;border:1px solid #e6eefc;font-size:14px}
+    .section{padding:36px 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+    .card{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+    .card img{width:100%;height:180px;object-fit:cover;display:block}
+    .card-body{padding:14px}
+    .price{color:var(--primary);font-weight:700;margin:8px 0}
+    footer{padding:24px;text-align:center;color:var(--muted)}
+    /* modals */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.45);padding:16px;z-index:50}
+    .modal.show{display:flex}
+    .modal-panel{background:var(--card);border-radius:12px;padding:18px;max-width:520px;width:100%;box-shadow:0 30px 60px rgba(2,6,23,.3)}
+    .form-row{display:flex;gap:8px}
+    .form-row > *{flex:1}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    .small{font-size:13px;color:var(--muted)}
+    @media(max-width:600px){h1{font-size:26px}.form-row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between;padding:0">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="logo">LuxStay</div>
+        <div class="small">Premium hotel booking</div>
+      </div>
+      <div class="nav-actions">
+        <button id="portfolioBtn" class="btn btn-ghost" title="Open portfolio">My Portfolio</button>
+        <button id="accountBtn" class="btn" title="Account">Account</button>
+        <button id="loginBtn" class="btn btn-primary">Sign in</button>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-inner container">
+      <h1>Find & book luxury stays — fast</h1>
+      <p class="small">Search locations, view offers and complete booking with demo payments. Connect profile to your portfolio.</p>
+
+      <div class="search-card" style="margin-top:18px">
+        <form id="searchForm" class="search-grid">
+          <div>
+            <label>Destination</label>
+            <input id="qLocation" type="text" placeholder="City or hotel name" required>
+          </div>
+          <div>
+            <label>Check in</label>
+            <input id="qIn" type="date" required>
+          </div>
+          <div>
+            <label>Check out</label>
+            <input id="qOut" type="date" required>
+          </div>
+          <div>
+            <label>Guests</label>
+            <select id="qGuests" required><option>1 Guest</option><option>2 Guests</option><option>3 Guests</option><option>4+ Guests</option></select>
+          </div>
+          <div style="display:flex;align-items:end">
+            <button class="btn btn-primary" type="submit">Search Hotels</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="section">
+      <h2 style="margin-bottom:12px">Featured Hotels</h2>
+      <div class="grid destinations-grid" id="hotelsGrid"></div>
+    </section>
+
+    <section class="section">
+      <h2 style="margin-bottom:12px">Special Offers</h2>
+      <div class="grid deals-grid" id="dealsGrid"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">Demo site — bookings and payments are simulated. Profile stored locally.</div>
+  </footer>
+
+  <!-- Login Modal -->
+  <div class="modal" id="loginModal" aria-hidden="true">
+    <div class="modal-panel">
+      <h3>Sign in</h3>
+      <form id="loginForm">
+        <div class="form-row" style="margin-top:8px">
+          <div>
+            <label>Email</label>
+            <input id="loginEmail" type="email" required>
+          </div>
+          <div>
+            <label>Password</label>
+            <input id="loginPassword" type="password" required>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button type="button" class="btn btn-ghost" id="closeLogin">Cancel</button>
+          <button type="submit" class="btn btn-primary">Sign in</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="modal" id="profileModal" aria-hidden="true">
+    <div class="modal-panel">
+      <h3>Your Profile</h3>
+      <form id="profileForm">
+        <div style="margin-top:8px">
+          <label>Full name</label>
+          <input id="profileName" type="text" placeholder="Full name">
+        </div>
+        <div style="margin-top:8px">
+          <label>Email</label>
+          <input id="profileEmail" type="email" placeholder="you@example.com">
+        </div>
+        <div style="margin-top:8px">
+          <label>Phone</label>
+          <input id="profilePhone" type="text" placeholder="+1234567890">
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px">
+          <button type="button" class="btn btn-ghost" id="signoutBtn">Sign out</button>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-ghost" id="openPortfolioFromProfile">Open Portfolio</button>
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Booking Modal -->
+  <div class="modal" id="bookingModal" aria-hidden="true">
+    <div class="modal-panel">
+      <h3 id="bookingTitle">Book room</h3>
+      <div id="bookingInfo" class="small" style="margin-bottom:12px"></div>
+      <form id="bookingForm">
+        <div>
+          <label>Full name</label>
+          <input id="bookName" required>
+        </div>
+        <div style="margin-top:8px" class="form-row">
+          <div>
+            <label>Email</label>
+            <input id="bookEmail" type="email" required>
+          </div>
+          <div>
+            <label>Phone</label>
+            <input id="bookPhone" required>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button type="button" class="btn btn-ghost" id="cancelBooking">Cancel</button>
+          <button type="submit" class="btn btn-primary">Pay & Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Simple demo auth + profile storage (localStorage)
+    const Auth = {
+      getUser(){
+        try{ return JSON.parse(localStorage.getItem('lux_user')||'null'); }catch(e){return null}
+      },
+      saveUser(u){ localStorage.setItem('lux_user', JSON.stringify(u)); },
+      login(email, password){
+        return new Promise((res) => {
+          setTimeout(()=> {
+            const user = { email, name: email.split('@')[0], phone: '' };
+            Auth.saveUser(user);
+            res(user);
+          },700);
+        });
+      },
+      logout(){ localStorage.removeItem('lux_user'); }
+    };
+
+    // Demo payment processor (simulated)
+    const Payment = {
+      process(amount){
+        return new Promise((res, rej) => {
+          setTimeout(()=> {
+            if(amount>0) res({ success:true, id:'tx_'+Math.random().toString(36).slice(2,9)});
+            else rej(new Error('Invalid amount'));
+          },900);
+        });
+      }
+    };
+
+    // UI helpers
+    const el = id => document.getElementById(id);
+    function showModal(id){ el(id).classList.add('show'); el(id).setAttribute('aria-hidden','false'); }
+    function hideModal(id){ el(id).classList.remove('show'); el(id).setAttribute('aria-hidden','true'); }
+
+    // Populate hotels + deals
+    const hotels = [
+      { name:'Grand Plaza Hotel', city:'New York', price:299, img:'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=60' },
+      { name:'Ocean View Resort', city:'Miami Beach', price:399, img:'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=60' },
+      { name:'Mountain Lodge', city:'Aspen', price:499, img:'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=60' }
+    ];
+    const deals = [
+      { title:'Weekend Special', sub:'Save 20% on weekend stays' },
+      { title:'Long Stay Discount', sub:'Stay 7+ nights, save 30%' },
+      { title:'Early Bird', sub:'Book 60+ days ahead for 15% off' }
+    ];
+
+    function renderListings(){
+      const hg = document.getElementById('hotelsGrid');
+      hg.innerHTML = hotels.map(h=>`
+        <div class="card">
+          <img src="${h.img}" alt="${h.name}">
+          <div class="card-body">
+            <h3 style="margin:0">${h.name}</h3>
+            <div class="small">${h.city}</div>
+            <div class="price">From $${h.price}/night</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn btn-primary" onclick="startBooking('${h.name}',${h.price})">Book</button>
+              <button class="btn btn-ghost" onclick="viewDetails('${h.name}')">Details</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      const dg = document.getElementById('dealsGrid');
+      dg.innerHTML = deals.map(d=>`
+        <div class="card" style="padding:14px">
+          <h3 style="margin:0">${d.title}</h3>
+          <div class="small" style="margin-top:8px">${d.sub}</div>
+          <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-primary">View</button></div>
+        </div>
+      `).join('');
+    }
+
+    // Booking flow
+    let currentBooking = null;
+    function startBooking(name, price){
+      const user = Auth.getUser();
+      if(!user){
+        showModal('loginModal');
+        return;
+      }
+      currentBooking = { name, price };
+      el('bookingTitle').textContent = `Book — ${name}`;
+      el('bookingInfo').innerHTML = `Price: <strong>$${price}</strong> / night`;
+      // prefill from profile if available
+      el('bookName').value = user.name || '';
+      el('bookEmail').value = user.email || '';
+      el('bookPhone').value = user.phone || '';
+      showModal('bookingModal');
+    }
+
+    function viewDetails(name){
+      alert('Details for ' + name + ' (demo).');
+    }
+
+    // Events
+    document.addEventListener('DOMContentLoaded', ()=>{
+      renderListings();
+      // wire nav buttons
+      el('portfolioBtn').addEventListener('click', ()=> {
+        // open portfolio page - adjust filename if your portfolio file is different (e.g. hy.html)
+        window.open('hy.html','_blank');
+      });
+      el('loginBtn').addEventListener('click', ()=> showModal('loginModal'));
+      el('accountBtn').addEventListener('click', ()=> {
+        const user = Auth.getUser();
+        if(!user) showModal('loginModal');
+        else openProfile();
+      });
+
+      // login modal actions
+      el('closeLogin').addEventListener('click', ()=> hideModal('loginModal'));
+      el('loginForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const email = el('loginEmail').value.trim();
+        const pass = el('loginPassword').value.trim();
+        if(!email||!pass){ alert('Enter email and password'); return; }
+        const user = await Auth.login(email, pass);
+        updateNav();
+        hideModal('loginModal');
+        alert('Signed in as ' + user.email + ' (demo)');
+      });
+
+      // profile actions
+      el('profileForm').addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const u = Auth.getUser()||{};
+        u.name = el('profileName').value.trim();
+        u.email = el('profileEmail').value.trim();
+        u.phone = el('profilePhone').value.trim();
+        Auth.saveUser(u);
+        updateNav();
+        hideModal('profileModal');
+        alert('Profile saved (demo)');
+      });
+      el('signoutBtn').addEventListener('click', ()=>{
+        Auth.logout();
+        updateNav();
+        hideModal('profileModal');
+        alert('Signed out (demo)');
+      });
+      el('openPortfolioFromProfile').addEventListener('click', ()=> window.open('hy.html','_blank'));
+
+      // booking modal
+      el('cancelBooking').addEventListener('click', ()=> hideModal('bookingModal'));
+      el('bookingForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        if(!currentBooking){ hideModal('bookingModal'); return; }
+        const name = el('bookName').value.trim();
+        const email = el('bookEmail').value.trim();
+        const phone = el('bookPhone').value.trim();
+        if(!name||!email){ alert('Provide name and email'); return; }
+        // process payment (demo)
+        const amount = Number(currentBooking.price);
+        try{
+          const res = await Payment.process(amount);
+          // record booking demo in localStorage
+          const bookings = JSON.parse(localStorage.getItem('lux_bookings')||'[]');
+          bookings.unshift({id:Date.now(), hotel:currentBooking.name, amount, name, email, phone, tx:res.id, ts:new Date().toISOString()});
+          localStorage.setItem('lux_bookings', JSON.stringify(bookings));
+          hideModal('bookingModal');
+          alert('Payment success! Booking confirmed. Tx: ' + res.id);
+        }catch(err){
+          alert('Payment failed: ' + err.message);
+        }
+      });
+
+      // search
+      el('searchForm').addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const q = el('qLocation').value.trim().toLowerCase();
+        if(!q){ alert('Enter destination'); return; }
+        // simple filter demo
+        const filtered = hotels.filter(h => (h.name + ' ' + h.city).toLowerCase().includes(q));
+        if(filtered.length===0) alert('No matches in demo list');
+        else {
+          document.getElementById('hotelsGrid').innerHTML = filtered.map(h=>`
+            <div class="card">
+              <img src="${h.img}" alt="${h.name}">
+              <div class="card-body">
+                <h3 style="margin:0">${h.name}</h3>
+                <div class="small">${h.city}</div>
+                <div class="price">From $${h.price}/night</div>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <button class="btn btn-primary" onclick="startBooking('${h.name}',${h.price})">Book</button>
+                  <button class="btn btn-ghost" onclick="viewDetails('${h.name}')">Details</button>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+      });
+
+      updateNav();
+    });
+
+    function openProfile(){
+      const user = Auth.getUser()||{};
+      el('profileName').value = user.name || '';
+      el('profileEmail').value = user.email || '';
+      el('profilePhone').value = user.phone || '';
+      showModal('profileModal');
+    }
+
+    function updateNav(){
+      const user = Auth.getUser();
+      if(user){
+        el('loginBtn').style.display='none';
+        el('accountBtn').textContent = user.name || (user.email||'Account');
+      }else{
+        el('loginBtn').style.display='inline-block';
+        el('accountBtn').textContent = 'Account';
+      }
+    }
+
+    // Expose helpers for inline onclicks
+    window.startBooking = startBooking;
+    window.viewDetails = viewDetails;
+  </script>
+</body>
+</html>

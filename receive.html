@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Receive — Mobile Banking</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#F9FBFF;--primary:#4F46E5;--muted:#6B7280}
+    *{box-sizing:border-box;font-family:Inter,system-ui;margin:0}
+    body{background:var(--bg);color:#0F172A;padding:20px}
+    .card{max-width:520px;margin:20px auto;background:#fff;padding:18px;border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.06)}
+    h1{margin:0 0 8px 0}
+    label{display:block;font-size:13px;margin-top:10px;color:#374151}
+    input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #E6E9F0;margin-top:6px;font-size:14px}
+    .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+    .btn{background:var(--primary);color:#fff;padding:10px 14px;border:0;border-radius:10px;cursor:pointer}
+    .ghost{background:transparent;border:1px solid #E6E9F0;color:#374151}
+    a{display:inline-block;margin-bottom:8px;color:#374151;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <a href="mobile-banking.html">← Back to Dashboard</a>
+    <h1>Request / Receive</h1>
+    <p style="color:var(--muted)">Create a payment request. Demo stores requests locally.</p>
+
+    <label for="from">Request From (email / phone)</label>
+    <input id="from" placeholder="payer@example.com" />
+
+    <label for="amount">Amount</label>
+    <input id="amount" type="number" min="0" step="0.01" placeholder="50.00"/>
+
+    <label for="reason">Reason</label>
+    <input id="reason" placeholder="Dinner, rent, invoice #..." />
+
+    <div class="actions">
+      <button class="btn ghost" id="cancel">Cancel</button>
+      <button class="btn" id="request">Create Request</button>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('cancel').addEventListener('click', ()=> location.href='mobile-banking.html');
+    document.getElementById('request').addEventListener('click', ()=>{
+      const who = document.getElementById('from').value.trim();
+      const amount = parseFloat(document.getElementById('amount').value);
+      if(!who || !amount || amount<=0){ alert('Provide recipient and amount'); return; }
+      const reqs = JSON.parse(localStorage.getItem('demo_reqs')||'[]');
+      reqs.unshift({id:Date.now(),from:who,amount,reason:document.getElementById('reason').value,ts:new Date().toISOString()});
+      localStorage.setItem('demo_reqs', JSON.stringify(reqs));
+      alert('Request created for $'+amount.toFixed(2)+' to '+who);
+      location.href='transactions.html';
+    });
+  </script>
+</body>
+</html>

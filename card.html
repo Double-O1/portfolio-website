@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Cards — Mobile Banking</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#F9FBFF;--primary:#4F46E5;--muted:#6B7280}
+    *{box-sizing:border-box;font-family:Inter,system-ui;margin:0}
+    body{background:var(--bg);color:#0F172A;padding:20px}
+    .card{max-width:520px;margin:20px auto;background:#fff;padding:18px;border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.06)}
+    .card-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #F3F4F6}
+    .btn{background:var(--primary);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    a{display:inline-block;margin-bottom:8px;color:#374151;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <a href="mobile-banking.html">← Back to Dashboard</a>
+    <h1>Cards</h1>
+    <p style="color:var(--muted)">Manage your cards, set limits, freeze or replace a card.</p>
+
+    <div style="margin-top:12px">
+      <div class="card-item"><div><strong>Visa • **** 1234</strong><div style="font-size:12px;color:var(--muted)">Expires 11/27</div></div><div><button class="btn" onclick="alert('Manage card (demo)')">Manage</button></div></div>
+      <div class="card-item"><div><strong>Mastercard • **** 5678</strong><div style="font-size:12px;color:var(--muted)">Expires 02/28</div></div><div><button class="btn" onclick="alert('Manage card (demo)')">Manage</button></div></div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button class="btn" onclick="alert('Add card flow (demo)')">Add Card</button>
+    </div>
+  </div>
+</body>
+</html>
